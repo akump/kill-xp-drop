@@ -1,0 +1,35 @@
+# Gradle
+.gradle/
+build/
+
+# IDE build output (Eclipse / VS Code Java)
+bin/
+
+# IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Eclipse
+.project
+.settings/
+.classpath
+
+# NetBeans
+nbactions.xml
+nb-configuration.xml
+nbproject/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# VS Code Java extension tooling (not part of the plugin)
+.github/modernize/

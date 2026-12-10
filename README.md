@@ -1,0 +1,76 @@
+# Kill XP Drop (RuneLite plugin)
+
+Turns your XP drop red (and optionally pops a "KILL" marker over the monster, or next to your
+XP drops) when the XP you just got means your attack is going to kill the target, usually a tick
+or more before the hitsplat shows up.
+
+## How it works
+
+- Combat XP shows up when your attack is rolled. Melee and ranged always give exactly 4 XP per
+  damage across Attack/Strength/Defence/Ranged. Magic adds a base XP per spell, so for magic the
+  plugin uses Hitpoints XP instead (1.33 per damage). That can be off by 1.
+- Remaining HP is worked out from the health bar and the monster's max HP, the same way
+  RuneLite's Opponent Information does. It also subtracts damage from your earlier attacks
+  that hasn't landed yet (arrows or spells still in flight).
+- Some monsters give bonus combat XP, which would make hits look bigger than they are. With
+  "Learn NPC XP bonuses" on, the plugin compares its predictions with your real hitsplats and
+  corrects itself for each monster type after about 20 damage. It forgets this when you restart
+  RuneLite.
+- The XP drop is recolored the same way RuneLite's built-in XP Drop plugin colors drops.
+
+## Using it with Customizable XP Drops
+
+Customizable XP Drops hides the game's XP drops and draws its own, which this plugin can't
+recolor. Turn on **Show 'KILL' near XP drops** instead: "KILL" appears on the same line as the
+killing drop, right after its number, and rises and fades with it in the same font.
+
+It works this out from Customizable XP Drops' saved settings and where its overlay is on screen
+(public RuneLite APIs only, no reflection). It follows that plugin's default layout (drops drift
+left, not force-centered). With other layouts, or without Customizable XP Drops, the "KILL" shows
+in a box you can place yourself: hold Alt and drag it.
+
+## Settings
+
+| Setting | What it does |
+|---|---|
+| Recolor XP drop | Turns the game's XP drop the kill color |
+| Kill color | Default red |
+| Show marker over target | Floating "KILL" above the monster |
+| Show predicted hit with KILL | Shows the predicted damage with the KILL text, e.g. "12 KILL" |
+| Marker duration (ticks) | How long the KILL text stays up |
+| Show 'KILL' near XP drops | Shows KILL next to your XP drops (see above) |
+| 'KILL' near XP drops: size | Font size for that text, when not matching Customizable XP Drops |
+| Match Customizable XP Drops | Puts the KILL on Customizable XP Drops' own drop line |
+| Only when certain | Only flags a kill if it beats the *highest* HP the health bar allows (fewer false alarms, some kills missed) |
+| Learn NPC XP bonuses | Self-corrects for monsters with bonus XP |
+
+## Running it
+
+Plugins that aren't on the Plugin Hub can only run in a RuneLite you launch yourself in
+developer mode:
+
+1. Install **IntelliJ IDEA Community** and a **JDK 11 or newer** (IntelliJ can download one for you).
+2. Open this folder in IntelliJ as a Gradle project and let it sync. It downloads RuneLite from
+   repo.runelite.net.
+3. Run `src/test/java/com/killxpdrop/KillXpDropPluginTest.java`. In its run configuration, add
+   `--developer-mode` to program arguments and `-ea` to VM options. Or run the Gradle task
+   **runClient**, which already has both.
+4. In the RuneLite that opens, turn on "Kill XP Drop" in the plugin list.
+
+**Jagex accounts:** to log in to a client launched from IntelliJ, follow RuneLite's wiki
+page "Using Jagex Accounts". It covers launching RuneLite once with `--insecure-write-credentials`
+from the Jagex Launcher.
+
+## Known limits
+
+- Only works against NPCs, not players.
+- Monsters with no known max HP in RuneLite get no kill check.
+- Multi-target attacks (chins, barrage, venator bow) give one combined XP drop, so the prediction
+  is attributed to the monster you're targeting and will be wrong.
+- XP from non-combat sources on the same tick (for example a Slayer task finishing) is ignored. Combat XP from other
+  sources (such as a dwarf multicannon) on the same tick would confuse it.
+- Monsters with bonus XP may give wrong predictions until the plugin has learned them.
+- If RuneLite's built-in XP Drop plugin is coloring drops too (for example by prayer), whichever
+  plugin runs last wins. This plugin runs after it, so the kill color should win.
+- Lining up with Customizable XP Drops copies how version 1.16.6 lays out its drops. A later
+  version that changes that could shift the KILL text slightly.
