@@ -33,7 +33,7 @@ public interface KillXpDropConfig extends Config
 	)
 	default Color killColor()
 	{
-		return new Color(255, 40, 40);
+		return new Color(0xC6, 0x7B, 0xE4); // #C67BE4
 	}
 
 	@ConfigItem(

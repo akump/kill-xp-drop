@@ -1,6 +1,6 @@
 # Kill XP Drop (RuneLite plugin)
 
-Turns your XP drop red (and optionally pops a "KILL" marker over the monster, or next to your
+Turns your XP drop purple (and optionally pops a "KILL" marker over the monster, or next to your
 XP drops) when the XP you just got means your attack is going to kill the target, usually a tick
 or more before the hitsplat shows up.
 
@@ -34,7 +34,7 @@ in a box you can place yourself: hold Alt and drag it.
 | Setting | What it does |
 |---|---|
 | Recolor XP drop | Turns the game's XP drop the kill color |
-| Kill color | Default red |
+| Kill color | Default purple (#C67BE4) |
 | Show marker over target | Floating "KILL" above the monster |
 | Show predicted hit with KILL | Shows the predicted damage with the KILL text, e.g. "12 KILL" |
 | Marker duration (ticks) | How long the KILL text stays up |
