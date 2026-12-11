@@ -41,8 +41,28 @@ in a box you can place yourself: hold Alt and drag it.
 | Show 'KILL' near XP drops | Shows KILL next to your XP drops (see above) |
 | 'KILL' near XP drops: size | Font size for that text, when not matching Customizable XP Drops |
 | Match Customizable XP Drops | Puts the KILL on Customizable XP Drops' own drop line |
+| Flag kills on | All monsters, only ones in your list, only your slayer task, or your list plus your task |
+| Monster list | NPC IDs and/or names, separated by commas or new lines (see below) |
 | Only when certain | Only flags a kill if it beats the *highest* HP the health bar allows (fewer false alarms, some kills missed) |
 | Learn NPC XP bonuses | Self-corrects for monsters with bonus XP |
+
+### Monster list
+
+Each entry is either an NPC ID (for example `3029`) or a monster name written as a regex. Names
+ignore upper/lower case and must match the whole name:
+
+- `Goblin` matches only "Goblin"
+- `.*dragon` matches "Green dragon", "Black dragon" and so on
+- `(Greater|Lesser) demon` matches both
+
+Entries are split on commas, so a regex can't contain one. NPC IDs are shown by RuneLite's
+developer tools, or on the OSRS Wiki page for the monster.
+
+### Slayer task
+
+"Only slayer task" uses RuneLite's built-in Slayer plugin to know which monsters count for your
+task (including ones like Kalphite workers and soldiers, and superiors). That plugin has to be
+turned on.
 
 ## Running it
 

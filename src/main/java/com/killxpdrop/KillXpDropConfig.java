@@ -5,12 +5,69 @@ import net.runelite.client.config.Alpha;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 
 @ConfigGroup(KillXpDropConfig.GROUP)
 public interface KillXpDropConfig extends Config
 {
 	String GROUP = "killxpdrop";
+
+	@ConfigSection(
+		name = "Which monsters",
+		description = "Only flag kills on some monsters",
+		position = 50
+	)
+	String monstersSection = "monsters";
+
+	enum MonsterFilterMode
+	{
+		ALL("All monsters"),
+		LIST("Only listed monsters"),
+		SLAYER_TASK("Only slayer task"),
+		LIST_OR_SLAYER_TASK("Listed or slayer task");
+
+		private final String label;
+
+		MonsterFilterMode(String label)
+		{
+			this.label = label;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	@ConfigItem(
+		keyName = "monsterFilter",
+		name = "Flag kills on",
+		description = "Which monsters to flag kills on. Slayer task needs RuneLite's Slayer plugin turned on.",
+		section = monstersSection,
+		position = 51
+	)
+	default MonsterFilterMode monsterFilter()
+	{
+		return MonsterFilterMode.ALL;
+	}
+
+	@ConfigItem(
+		keyName = "monsterList",
+		name = "Monster list",
+		description = "<html>Monsters to flag, separated by commas or new lines. Each one is either:<br>"
+			+ "- an NPC ID, e.g. 3029<br>"
+			+ "- a name as a regex, case-insensitive, matching the whole name:<br>"
+			+ "&nbsp;&nbsp;Goblin, .*dragon, (Greater|Lesser) demon<br>"
+			+ "Regexes can't contain commas.</html>",
+		section = monstersSection,
+		position = 52
+	)
+	default String monsterList()
+	{
+		return "";
+	}
 
 	@ConfigItem(
 		keyName = "recolorXpDrop",

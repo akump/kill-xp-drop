@@ -29,7 +29,9 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.slayer.SlayerPlugin;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
@@ -44,6 +46,8 @@ import net.runelite.client.ui.overlay.OverlayManager;
 	description = "Recolors your XP drop when your attack is going to kill the target",
 	tags = {"xp", "drop", "kill", "predict", "hit", "combat"}
 )
+// Loads RuneLite's Slayer plugin so its task-target list can be used for the slayer task filter
+@PluginDependency(SlayerPlugin.class)
 public class KillXpDropPlugin extends Plugin
 {
 	private static final Skill[] MELEE_RANGED_SKILLS = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED};
@@ -78,6 +82,9 @@ public class KillXpDropPlugin extends Plugin
 
 	@Inject
 	private KillXpDropAttachedOverlay attachedOverlay;
+
+	@Inject
+	private MonsterFilter monsterFilter;
 
 	// --- XP tracking ---
 	private final Map<Skill, Integer> lastXp = new EnumMap<>(Skill.class);
@@ -318,7 +325,7 @@ public class KillXpDropPlugin extends Plugin
 			inFlight.add(p);
 			int[] hp = estimateHp(target);
 			boolean kill = target.isDead() || (hp != null && hp[0] == 0);
-			flag(target, damage, kill, tick);
+			flag(target, damage, kill && monsterFilter.matches(target), tick);
 			return;
 		}
 
@@ -345,7 +352,7 @@ public class KillXpDropPlugin extends Plugin
 		log.debug("Predicted hit {} (+{} in flight) on {} with ~{} hp (max possible {}) -> kill={}",
 			damage, pendingDamage, target.getName(), hp[0], hp[1], kill);
 
-		flag(target, damage, kill, tick);
+		flag(target, damage, kill && monsterFilter.matches(target), tick);
 	}
 
 	private void flag(NPC target, int damage, boolean kill, int tick)
