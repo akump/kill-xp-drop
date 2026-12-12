@@ -2,7 +2,9 @@ package com.killxpdrop;
 
 import com.google.inject.Provides;
 import java.awt.Color;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -23,6 +25,8 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -58,6 +62,13 @@ public class KillXpDropPlugin extends Plugin
 	private static final int PREDICTION_EXPIRY_TICKS = 8;
 	/** Need this much total damage seen before trusting a learned XP modifier. */
 	private static final int MIN_LEARN_DAMAGE = 20;
+	/**
+	 * Learn from only this many recent hits per monster, so the modifier follows changes (raid party
+	 * size, raid level) instead of averaging everything since RuneLite started.
+	 */
+	private static final int LEARN_WINDOW_HITS = 12;
+	/** Largest XP-per-damage ratio believed when learning. Monster XP bonuses go up to +187.5% (2.875x). */
+	private static final double MAX_LEARN_RATIO = 4.0;
 
 	@Inject
 	private Client client;
@@ -100,8 +111,10 @@ public class KillXpDropPlugin extends Plugin
 	// --- predictions waiting for their hitsplat ---
 	private final List<Prediction> inFlight = new ArrayList<>();
 
-	// --- learned XP modifiers per NPC id: [total raw damage-from-xp, total real damage] ---
-	private final Map<Integer, double[]> learned = new HashMap<>();
+	// --- learned XP modifiers per NPC id: recent hits as [raw damage-from-xp, real damage] ---
+	private final Map<Integer, Deque<double[]>> learned = new HashMap<>();
+	// Entering an instance (a raid, most boss rooms) starts learning over: bonuses there can differ.
+	private boolean wasInInstance;
 
 	// --- markers drawn by the overlay ---
 	final List<Marker> markers = new ArrayList<>();
@@ -273,6 +286,13 @@ public class KillXpDropPlugin extends Plugin
 			}
 		}
 
+		boolean inInstance = client.getTopLevelWorldView().isInstance();
+		if (inInstance && !wasInInstance)
+		{
+			learned.clear();
+		}
+		wasInInstance = inInstance;
+
 		trackTarget(tick);
 
 		try
@@ -433,11 +453,14 @@ public class KillXpDropPlugin extends Plugin
 		}
 		double ratio = p.rawDamage / p.landedDamage;
 		// Ignore implausible pairings (e.g. a hitsplat from a different attack)
-		if (ratio >= 0.9 && ratio <= 1.6)
+		if (ratio >= 0.9 && ratio <= MAX_LEARN_RATIO)
 		{
-			double[] totals = learned.computeIfAbsent(p.npcId, k -> new double[2]);
-			totals[0] += p.rawDamage;
-			totals[1] += p.landedDamage;
+			Deque<double[]> hits = learned.computeIfAbsent(p.npcId, k -> new ArrayDeque<>());
+			hits.addLast(new double[]{p.rawDamage, p.landedDamage});
+			while (hits.size() > LEARN_WINDOW_HITS)
+			{
+				hits.removeFirst();
+			}
 		}
 	}
 
@@ -467,12 +490,19 @@ public class KillXpDropPlugin extends Plugin
 
 	private double modifierFor(int npcId)
 	{
-		double[] t = learned.get(npcId);
-		if (t == null || t[1] < MIN_LEARN_DAMAGE)
+		Deque<double[]> hits = learned.get(npcId);
+		if (hits == null)
 		{
 			return 1.0;
 		}
-		return t[0] / t[1];
+		double raw = 0;
+		double real = 0;
+		for (double[] h : hits)
+		{
+			raw += h[0];
+			real += h[1];
+		}
+		return real < MIN_LEARN_DAMAGE ? 1.0 : raw / real;
 	}
 
 	private void trackTarget(int tick)
@@ -506,11 +536,50 @@ public class KillXpDropPlugin extends Plugin
 	}
 
 	/**
+	 * Exact HP from the game's boss health bar at the top of the screen (CoX, ToA, Gauntlet, Nightmare,
+	 * quest bosses and others), if it is showing this NPC. Unlike the overhead health bar, this is exact
+	 * and already scaled for party size and raid level. Same check as RuneLite's Opponent Information.
+	 *
+	 * @return {current, current}, or null if the boss bar isn't tracking this NPC.
+	 */
+	private int[] bossBarHp(NPC npc)
+	{
+		if (client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS_DISABLED) != 0)
+		{
+			return null;
+		}
+		int hudNpcId = client.getVarpValue(VarPlayerID.HPBAR_HUD_NPC);
+		if (hudNpcId == -1)
+		{
+			return null;
+		}
+		boolean same = hudNpcId == npc.getId()
+			|| (npc.getComposition() != null && hudNpcId == npc.getComposition().getId());
+		if (!same)
+		{
+			return null;
+		}
+		int maxHp = client.getVarbitValue(VarbitID.HPBAR_HUD_BASEHP);
+		if (maxHp <= 0)
+		{
+			return null;
+		}
+		int hp = Math.max(0, client.getVarbitValue(VarbitID.HPBAR_HUD_HP));
+		return new int[]{hp, hp};
+	}
+
+	/**
 	 * @return {best estimate, highest possible} current HP, or null if the max HP is unknown.
 	 * Same health-bar math as RuneLite's Opponent Information plugin.
 	 */
 	private int[] estimateHp(NPC npc)
 	{
+		int[] exact = bossBarHp(npc);
+		if (exact != null)
+		{
+			return exact;
+		}
+
 		Integer maxHpObj = npcManager.getHealth(npc.getId());
 		if (maxHpObj == null || maxHpObj <= 0)
 		{

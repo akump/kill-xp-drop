@@ -9,13 +9,17 @@ or more before the hitsplat shows up.
 - Combat XP shows up when your attack is rolled. Melee and ranged always give exactly 4 XP per
   damage across Attack/Strength/Defence/Ranged. Magic adds a base XP per spell, so for magic the
   plugin uses Hitpoints XP instead (1.33 per damage). That can be off by 1.
-- Remaining HP is worked out from the health bar and the monster's max HP, the same way
-  RuneLite's Opponent Information does. It also subtracts damage from your earlier attacks
+- When the game's boss health bar at the top of the screen is showing your target (CoX, ToA,
+  Gauntlet, Nightmare, quest bosses and others), the plugin uses the exact HP from it. That HP is
+  already scaled for party size and raid level.
+- Otherwise remaining HP is worked out from the overhead health bar and the monster's max HP, the
+  same way RuneLite's Opponent Information does. It also subtracts damage from your earlier attacks
   that hasn't landed yet (arrows or spells still in flight).
 - Some monsters give bonus combat XP, which would make hits look bigger than they are. With
   "Learn NPC XP bonuses" on, the plugin compares its predictions with your real hitsplats and
-  corrects itself for each monster type after about 20 damage. It forgets this when you restart
-  RuneLite.
+  corrects itself for each monster type after about 20 damage. It goes by your last 12 hits on
+  that monster, so it keeps up when bonuses change (raid party size, raid level), and starts over
+  each time you enter an instance such as a raid. It forgets everything when you restart RuneLite.
 - The XP drop is recolored the same way RuneLite's built-in XP Drop plugin colors drops.
 
 ## Using it with Customizable XP Drops
@@ -83,13 +87,19 @@ from the Jagex Launcher.
 
 ## Known limits
 
+- **Raids and other group fights:** the plugin can't see hits your teammates have rolled that
+  haven't landed yet, so "KILL" means "your hit finishes it from its HP right now". Someone else's
+  hit may land first. ToB doesn't use the boss health bar, so it uses the overhead bar, whose
+  max HP isn't scaled for party size there.
+- Monsters with an XP bonus can give too-high predictions (false KILLs) for the first ~20 damage,
+  until the plugin has learned them.
+
 - Only works against NPCs, not players.
 - Monsters with no known max HP in RuneLite get no kill check.
 - Multi-target attacks (chins, barrage, venator bow) give one combined XP drop, so the prediction
   is attributed to the monster you're targeting and will be wrong.
 - XP from non-combat sources on the same tick (for example a Slayer task finishing) is ignored. Combat XP from other
   sources (such as a dwarf multicannon) on the same tick would confuse it.
-- Monsters with bonus XP may give wrong predictions until the plugin has learned them.
 - If RuneLite's built-in XP Drop plugin is coloring drops too (for example by prayer), whichever
   plugin runs last wins. This plugin runs after it, so the kill color should win.
 - Lining up with Customizable XP Drops copies how version 1.16.6 lays out its drops. A later
