@@ -204,7 +204,7 @@ public class KillXpDropPlugin extends Plugin
 			tickXpDelta.clear();
 			inFlight.clear();
 			markers.clear();
-		dropAreaText = null;
+			dropAreaText = null;
 			lastTarget = null;
 		}
 	}
